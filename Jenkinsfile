@@ -1,49 +1,46 @@
 @Library('jenkins-shared-lib') _
 
-pipeline {
-    agent { label 'Maven' }
-    tools { maven 'Maven-3.8.9' }
+node('Maven') {
 
-    environment {
-        IMG = "eido00/shared-lib-jenkins"
-        TAG = "${BUILD_NUMBER}"
-    }
+    def mvnHome = tool name: 'Maven-3.8.9'
+    def IMG = "eido00/shared-lib-jenkins"
+    def TAG = env.BUILD_NUMBER
 
-    stages {
+    try {
+
         stage('Checkout') {
-            steps {
-                git branch: 'main', url: 'https://github.com/Mohamed-Eid0/java'
-            }
+            git branch: 'main', url: 'https://github.com/Mohamed-Eid0/java'
         }
 
         stage('Build') {
-            steps {
-                sh "mvn clean package"
-            }
+            bat "${mvnHome}\\bin\\mvn clean package"
         }
 
         stage('Docker Build') {
-            steps {
-                dockerBuild(IMG, TAG)
-            }
+            dockerBuild(IMG, TAG)
         }
 
         stage('Docker Login') {
-            steps {
-                dockerLogin("eido00", "dockerhub-pass")
-            }
+            dockerLogin("eido00", "dockerhub-pass")
         }
 
         stage('Docker Push') {
-            steps {
-                dockerPush(IMG, TAG)
-            }
+            dockerPush(IMG, TAG)
         }
 
         stage('Deploy') {
-            steps {
-                dockerDeploy(IMG, TAG)
-            }
+            dockerDeploy(IMG, TAG)
         }
+
+        echo "✅ Pipeline finished successfully!"
+
+    } catch (err) {
+        echo "❌ Pipeline failed! Reason: ${err}"
+        currentBuild.result = 'FAILURE'
+        throw err
+
+    } finally {
+        echo "🧹 Cleaning workspace..."
+        cleanWs()
     }
 }

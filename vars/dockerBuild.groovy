@@ -1,3 +1,4 @@
 def call(String image, String tag) {
-    sh "docker build -t ${image}:${tag} ."
+    bat "docker build -t ${image}:${tag} ."
 }
+
